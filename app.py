@@ -67,19 +67,9 @@ def validate_type(data):
 
 
 def build_response(prob, pred, mode, threshold):
-    """
-    Build the JSON payload returned to the Flutter app.
-
-    risk_level is computed relative to the model's own threshold, not against
-    fixed constants (0.4 / 0.7), because fraud probabilities from this model
-    are intentionally low (0.02–0.20 range) due to extreme class imbalance.
-
-    risk_ratio = prob / threshold
-        >= 3  → HIGH   (strongly above threshold)
-         >= 1  → MEDIUM (above threshold, predicted fraud)
-         < 1   → LOW    (below threshold, predicted legit)
-    """
-    risk_ratio = prob / (threshold + EPS)
+    prob = float(prob)
+    threshold = float(threshold)
+    risk_ratio = float(prob / (threshold + EPS))
 
     if pred == 1 and risk_ratio >= 3:
         risk = "HIGH"
@@ -89,23 +79,18 @@ def build_response(prob, pred, mode, threshold):
         risk = "LOW"
 
     return {
-        # --- Primary fields (Flutter decision logic) ---
-        "is_fraud":         bool(pred),
-        "prediction":       "FRAUD" if pred else "LEGIT",
-        "risk_level":       risk,                        # "HIGH" | "MEDIUM" | "LOW"
+        "is_fraud": bool(pred),
+        "prediction": "FRAUD" if pred else "LEGIT",
+        "risk_level": risk,
 
-        # --- Probability fields (UI bars / animations) ---
-        "fraud_probability": round(prob, 6),             # raw 0.0–1.0
-        "fraud_score_pct":  round(prob * 100, 2),        # 0–100 for progress bars
+        "fraud_probability": float(round(prob, 6)),
+        "fraud_score_pct": float(round(prob * 100, 2)),
 
-        # --- Threshold context (debug / info screens) ---
-        "threshold_used":   round(threshold, 6),
-        "risk_ratio":       round(risk_ratio, 2),        # how many × above threshold
+        "threshold_used": float(round(threshold, 6)),
+        "risk_ratio": float(round(risk_ratio, 2)),
 
-        # --- Model metadata ---
-        "model_used":       mode.upper(),                # "LITE" | "FULL"
+        "model_used": str(mode.upper()),
     }
-
 
 # =============================================================================
 # LITE PREPROCESSING  (customer / Flutter app)
